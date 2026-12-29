@@ -2,7 +2,7 @@
 
 Free personal phone-call AI handler for Kon. Completely free — no number to buy, no paid service.
 
-When someone calls Kon's own number and **Free Auto-Answer** is ON (with permissions allowed), Portal answers the call, greets in natural spoken Tamil as "Commander-இன் உதவியாளர்", asks deep questions one by one, records the caller's reply after each question, then says Commander will contact later and **cuts the call**. It **never** connects the call to Commander, even if urgent. Collect & Cut only.
+When someone calls Kon's own number and **Free Auto-Answer** is ON (with permissions allowed), Portal answers the call, greets in natural spoken Tamil as "கிராவின் உதவியாளர்", asks deep questions one by one, records the caller's reply after each question, then says Kira will contact later and **cuts the call**. It **never** connects the call to Kira, even if urgent. Collect & Cut only.
 
 Default questions:
 1. உங்கள் பெயர் என்ன?
