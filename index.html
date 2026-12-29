@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Portugal</title>
+<title>Portal</title>
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
@@ -21,15 +21,15 @@ img.logo{width:72px;height:72px;border-radius:18px}
 </head>
 <body>
 <div class="card">
-<img class="logo" src="icon.png" alt="Portugal">
-<h1>Portugal</h1>
-<p class="note">Free personal phone-call AI handler. When someone calls your own number, Portugal answers, asks deep questions one by one in Tamil, records the replies, then cuts the call. It never connects the call to you. Completely free — no number to buy.</p>
+<img class="logo" src="icon.png" alt="Portal">
+<h1>Portal</h1>
+<p class="note">Free personal phone-call AI handler. When someone calls your own number, Portal answers, asks deep questions one by one in Tamil, records the replies, then cuts the call. It never connects the call to you. Completely free — no number to buy.</p>
 </div>
 
 <div class="card">
 <h2>Free Auto-Answer (this phone)</h2>
 <button id="toggleBtn" class="off">OFF</button>
-<p class="note" id="toggleNote">Turn ON and allow all permissions. Works only in the installed Portugal app, not in a browser page.</p>
+<p class="note" id="toggleNote">Turn ON and allow all permissions. Works only in the installed Portal app, not in a browser page.</p>
 </div>
 
 <div class="card">
@@ -56,13 +56,20 @@ img.logo{width:72px;height:72px;border-radius:18px}
 </div>
 
 <div class="card">
+<h2>📞 Missed Calls</h2>
+<p class="note">யார் யார் அழைத்தார்கள் — நீங்கள் எடுத்துப் பேசினாலும் பேசாவிட்டாலும், அழைத்த எண்கள் இங்கே வரும். (Who called you — answered or not.)</p>
+<div id="missed"><p class="note">Loading…</p></div>
+<button id="missedBtn">🔄 Refresh Missed Calls</button>
+</div>
+
+<div class="card">
 <h2>Caller Messages</h2>
 <div id="log"><p class="note">No calls handled yet.</p></div>
 <button id="clearBtn" class="off">Clear log</button>
 </div>
 
 <div class="card">
-<p class="note">Honest limits: free auto-answer may not work on all phones or Android versions. The caller hears the questions through the speakerphone, and replies are recorded through the microphone, not directly from call audio. Portugal asks fixed questions and records answers — it is not a full AI conversation. The call is always cut after collecting the information; it is never connected to Commander.</p>
+<p class="note">Honest limits: free auto-answer may not work on all phones or Android versions. The caller hears the questions through the speakerphone, and replies are recorded through the microphone, not directly from call audio. Portal asks fixed questions and records answers — it is not a full AI conversation. The call is always cut after collecting the information; it is never connected to Commander.</p>
 </div>
 
 <script>
@@ -127,7 +134,28 @@ document.getElementById('clearBtn').onclick=function(){
  try{if(window.AndroidAgent&&AndroidAgent.clearCallLog)AndroidAgent.clearCallLog();}catch(e){}
  loadLog();
 };
-loadSettings();refreshToggle();loadLog();
+function loadMissed(){
+ var el=document.getElementById('missed');
+ if(!window.AndroidAgent||!AndroidAgent.getMissedCalls){
+  el.innerHTML='<p class="note">Missed Calls பட்டியல் நிறுவிய Portal செயலியில் மட்டும் வேலை செய்யும். (Works only in the installed Portal app, not in a browser page.)</p>';return;
+ }
+ try{
+  var d=JSON.parse(AndroidAgent.getMissedCalls());
+  if(!d.permission){
+   el.innerHTML='<p class="note">Permission தேவை: அழைப்புப் பட்டியலைப் பார்க்க Call Log permission கொடுங்கள். (Allow the Call Log permission to see who called.)</p>';
+   try{AndroidAgent.requestPermissions();}catch(e){}
+   return;
+  }
+  var all=(d.calls||[]).concat(d.handled||[]);
+  if(!all.length){el.innerHTML='<p class="note">இன்னும் அழைப்புகள் இல்லை. (No calls yet.)</p>';return;}
+  el.innerHTML=all.map(function(c){
+   var who=c.name?c.name+' — '+c.number:c.number;
+   return '<div class="log"><b>'+who+'</b><br>'+c.time+' · '+c.type+'</div>';
+  }).join('');
+ }catch(e){el.innerHTML='<p class="note">Could not load missed calls.</p>';}
+}
+document.getElementById('missedBtn').onclick=loadMissed;
+loadSettings();refreshToggle();loadLog();loadMissed();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js').catch(function(){});}
 </script>
 </body>
