@@ -23,13 +23,16 @@ img.logo{width:72px;height:72px;border-radius:18px}
 <div class="card">
 <img class="logo" src="icon.png" alt="Portugal">
 <h1>Portugal</h1>
-<p class="note">Free personal phone-call AI handler. When someone calls your own number, Portugal answers, asks deep questions one by one in Tamil, records the replies, then cuts the call. It never connects the call to you. Completely free — no number to buy.</p>
+<p class="note">Free personal phone-call AI handler. When an <b>unsaved number</b> calls your own number, Portugal answers, asks deep questions one by one in Tamil, records the replies, then cuts the call. <b>Saved contacts ring normally — Portugal does not answer them.</b> சேவ் செய்யாத எண்களுக்கு மட்டும் AI பேசும்; சேவ் செய்தவர்கள் அழைத்தால் வழக்கம்போல் ring ஆகும். It never connects the call to you. Completely free — no number to buy.</p>
 </div>
 
 <div class="card">
 <h2>Free Auto-Answer (this phone)</h2>
 <button id="toggleBtn" class="off">OFF</button>
 <p class="note" id="toggleNote">Turn ON and allow all permissions. Works only in the installed Portugal app, not in a browser page.</p>
+<h2 style="margin-top:16px">📇 Only unsaved numbers (சேவ் செய்யாத எண்கள் மட்டும்)</h2>
+<button id="unsavedBtn">ON</button>
+<p class="note" id="unsavedNote">ON என்றால்: Contacts-இல் சேவ் செய்த எண்கள் வழக்கம்போல் ring ஆகும், AI எடுக்காது. சேவ் செய்யாத எண்களுக்கு மட்டும் AI பேசும். Unknown/private எண்ணும் சேவ் செய்யாததாகவே கருதப்படும். இதற்கு <b>Contacts permission</b> கொடுக்க வேண்டும்; permission இல்லையென்றால் AI யாரையும் எடுக்காது. (Saved contacts ring normally; only unsaved/unknown numbers are handled. Contacts permission required — without it, Portugal answers nobody.)</p>
 </div>
 
 <div class="card">
@@ -70,7 +73,7 @@ img.logo{width:72px;height:72px;border-radius:18px}
 </div>
 
 <div class="card">
-<p class="note">Honest limits: free auto-answer may not work on all phones or Android versions. The caller hears the questions through the speakerphone, and replies are recorded through the microphone, not directly from call audio. Portugal asks fixed questions and records answers — it is not a full AI conversation. The call is always cut after collecting the information; it is never connected to Kira.</p>
+<p class="note">Honest limits: free auto-answer may not work on all phones or Android versions. The caller hears the questions through the speakerphone, and replies are recorded through the microphone, not directly from call audio. Portugal asks fixed questions and records answers — it is not a full AI conversation. The call is always cut after collecting the information; it is never connected to Kira. With 'Only unsaved numbers' ON (default), saved contacts are never answered by Portugal; if Contacts permission is not given, Portugal answers nobody.</p>
 </div>
 
 <script>
@@ -79,7 +82,7 @@ var DEFAULTS={
  greetingText:"வணக்கம். நான் கடவுள்.",
  questions:"உங்கள் பெயர் என்ன?\nஎங்கிருந்து பேசுகிறீர்கள்?\nஎதற்காக அழைத்தீர்கள்? விவரமாகச் சொல்லுங்கள்.\nஇது அவசரமான விஷயமா?\nதிரும்ப அழைக்க வேண்டிய எண் எது?",
  closeText:"நன்றி. கிரா பிறகு உங்களைத் தொடர்பு கொள்வார்.",
- language:"ta-IN",answerDelay:1,recordSeconds:10};
+ language:"ta-IN",answerDelay:1,recordSeconds:10,onlyUnsaved:true};
 function loadSettings(){
  var s=DEFAULTS;
  try{
@@ -93,6 +96,12 @@ function loadSettings(){
  document.getElementById('language').value=s.language||'ta-IN';
  document.getElementById('delay').value=s.answerDelay;
  document.getElementById('record').value=s.recordSeconds;
+ refreshUnsaved(s.onlyUnsaved!==false);
+ if(s.contactsPermission===false)document.getElementById('unsavedNote').innerHTML+=' <b>⚠️ Contacts permission இன்னும் கொடுக்கவில்லை — permission கொடுங்கள்.</b>';
+}
+function refreshUnsaved(on){
+ var b=document.getElementById('unsavedBtn');if(!b)return;
+ b.textContent=on?'ON':'OFF';b.className=on?'':'off';
 }
 function refreshToggle(){
  var on=false;
@@ -106,6 +115,11 @@ document.getElementById('toggleBtn').onclick=function(){
  document.getElementById('toggleNote').textContent=on?'Free Auto-Answer ON. Allow all permissions, then test by calling your number from another phone.':'Free Auto-Answer OFF.';
  refreshToggle();
 };
+document.getElementById('unsavedBtn').onclick=function(){
+ var on=document.getElementById('unsavedBtn').textContent!=='ON';
+ try{if(window.AndroidAgent&&AndroidAgent.setOnlyUnsaved)AndroidAgent.setOnlyUnsaved(on);}catch(e){}
+ refreshUnsaved(on);
+};
 document.getElementById('saveBtn').onclick=function(){
  var s={instruction:document.getElementById('instruction').value,
   greetingText:document.getElementById('greeting').value,
@@ -115,6 +129,7 @@ document.getElementById('saveBtn').onclick=function(){
   answerDelay:parseInt(document.getElementById('delay').value||'1',10),
   recordSeconds:parseInt(document.getElementById('record').value||'10',10)};
  try{localStorage.setItem('portugal-settings',JSON.stringify(s));}catch(e){}
+ try{if(window.AndroidAgent&&AndroidAgent.setOnlyUnsaved)AndroidAgent.setOnlyUnsaved(document.getElementById('unsavedBtn').textContent==='ON');}catch(e){}
  try{if(window.AndroidAgent&&AndroidAgent.saveInstructionSettings)AndroidAgent.saveInstructionSettings(s.instruction,s.greetingText,s.questions,s.closeText,s.language,s.answerDelay,s.recordSeconds);}catch(e){}
  document.getElementById('saveNote').textContent='Saved.';
 };
