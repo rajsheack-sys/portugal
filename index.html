@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portugal</title>
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+body{font-family:system-ui,sans-serif;background:#0d1b2a;color:#e8f1f8;margin:0;padding:16px}
+.card{background:#13293f;border-radius:16px;padding:16px;margin:0 0 16px}
+h1{margin:4px 0} h2{margin:0 0 10px;font-size:18px}
+button{background:#0f766e;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px}
+button.off{background:#475569}
+textarea,input,select{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #33506e;background:#0a1624;color:#e8f1f8;padding:10px;margin:4px 0 12px;font-size:15px}
+label{font-size:14px;opacity:.85}
+.note{font-size:13px;opacity:.8;line-height:1.5}
+.log{font-size:13px;border-top:1px solid #33506e;padding:8px 0;word-break:break-word}
+img.logo{width:72px;height:72px;border-radius:18px}
+</style>
+</head>
+<body>
+<div class="card">
+<img class="logo" src="icon.png" alt="Portugal">
+<h1>Portugal</h1>
+<p class="note">Free personal phone-call AI handler. When someone calls your own number, Portugal answers, asks deep questions one by one in Tamil, records the replies, then cuts the call. It never connects the call to you. Completely free — no number to buy.</p>
+</div>
+
+<div class="card">
+<h2>Free Auto-Answer (this phone)</h2>
+<button id="toggleBtn" class="off">OFF</button>
+<p class="note" id="toggleNote">Turn ON and allow all permissions. Works only in the installed Portugal app, not in a browser page.</p>
+</div>
+
+<div class="card">
+<h2>⚙️ Instruction Settings</h2>
+<label>Instruction</label>
+<textarea id="instruction" rows="4"></textarea>
+<label>Greeting</label>
+<textarea id="greeting" rows="2"></textarea>
+<label>Questions (one per line — asked one by one, reply recorded after each)</label>
+<textarea id="questions" rows="6"></textarea>
+<label>Closing line</label>
+<textarea id="close" rows="2"></textarea>
+<label>Language</label>
+<select id="language"><option value="ta-IN">Tamil</option><option value="en-IN">English</option></select>
+<label>Answer delay (seconds, 0–10)</label>
+<input id="delay" type="number" min="0" max="10" value="1">
+<label>Record caller reply after each question (seconds, 3–60)</label>
+<input id="record" type="number" min="3" max="60" value="10">
+<button id="saveBtn">💾 Save Instruction Settings</button>
+<p class="note" id="saveNote"></p>
+<button id="testBtn">▶ Test Voice</button>
+<p class="note" id="testNote"></p>
+<audio id="testAudio" src="greeting-ta.mp3"></audio>
+</div>
+
+<div class="card">
+<h2>Caller Messages</h2>
+<div id="log"><p class="note">No calls handled yet.</p></div>
+<button id="clearBtn" class="off">Clear log</button>
+</div>
+
+<div class="card">
+<p class="note">Honest limits: free auto-answer may not work on all phones or Android versions. The caller hears the questions through the speakerphone, and replies are recorded through the microphone, not directly from call audio. Portugal asks fixed questions and records answers — it is not a full AI conversation. The call is always cut after collecting the information; it is never connected to Commander.</p>
+</div>
+
+<script>
+var DEFAULTS={
+ instruction:"நீ Commander-இன் உதவியாளர். இயல்பான பேச்சுத் தமிழில் மட்டும், மரியாதையாகவும் சுருக்கமாகவும் பேசு. கேள்விகளை ஒவ்வொன்றாக ஆழமாகக் கேட்டு பதில்களைச் சேகரி. அவசரமாக இருந்தாலும் அழைப்பை Commander-க்கு ஒருபோதும் இணைக்காதே. Commander பிறகு தொடர்பு கொள்வார் என்று சொல்லி அழைப்பைத் துண்டி.",
+ greetingText:"வணக்கம். நான் Commander-இன் உதவியாளர்.",
+ questions:"உங்கள் பெயர் என்ன?\nஎங்கிருந்து பேசுகிறீர்கள்?\nஎதற்காக அழைத்தீர்கள்? விவரமாகச் சொல்லுங்கள்.\nஇது அவசரமான விஷயமா?\nதிரும்ப அழைக்க வேண்டிய எண் எது?",
+ closeText:"நன்றி. Commander பிறகு உங்களைத் தொடர்பு கொள்வார்.",
+ language:"ta-IN",answerDelay:1,recordSeconds:10};
+function loadSettings(){
+ var s=DEFAULTS;
+ try{
+  if(window.AndroidAgent&&AndroidAgent.getInstructionSettings){s=Object.assign({},DEFAULTS,JSON.parse(AndroidAgent.getInstructionSettings()));}
+  else{var raw=localStorage.getItem('portugal-settings');if(raw)s=Object.assign({},DEFAULTS,JSON.parse(raw));}
+ }catch(e){}
+ document.getElementById('instruction').value=s.instruction||'';
+ document.getElementById('greeting').value=s.greetingText||'';
+ document.getElementById('questions').value=s.questions||'';
+ document.getElementById('close').value=s.closeText||'';
+ document.getElementById('language').value=s.language||'ta-IN';
+ document.getElementById('delay').value=s.answerDelay;
+ document.getElementById('record').value=s.recordSeconds;
+}
+function refreshToggle(){
+ var on=false;
+ try{if(window.AndroidAgent&&AndroidAgent.isFreeAutoAnswer)on=AndroidAgent.isFreeAutoAnswer();}catch(e){}
+ var b=document.getElementById('toggleBtn');
+ b.textContent=on?'ON':'OFF';b.className=on?'':'off';
+}
+document.getElementById('toggleBtn').onclick=function(){
+ var on=document.getElementById('toggleBtn').textContent!=='ON';
+ try{if(window.AndroidAgent&&AndroidAgent.setFreeAutoAnswer)AndroidAgent.setFreeAutoAnswer(on);}catch(e){}
+ document.getElementById('toggleNote').textContent=on?'Free Auto-Answer ON. Allow all permissions, then test by calling your number from another phone.':'Free Auto-Answer OFF.';
+ refreshToggle();
+};
+document.getElementById('saveBtn').onclick=function(){
+ var s={instruction:document.getElementById('instruction').value,
+  greetingText:document.getElementById('greeting').value,
+  questions:document.getElementById('questions').value,
+  closeText:document.getElementById('close').value,
+  language:document.getElementById('language').value,
+  answerDelay:parseInt(document.getElementById('delay').value||'1',10),
+  recordSeconds:parseInt(document.getElementById('record').value||'10',10)};
+ try{localStorage.setItem('portugal-settings',JSON.stringify(s));}catch(e){}
+ try{if(window.AndroidAgent&&AndroidAgent.saveInstructionSettings)AndroidAgent.saveInstructionSettings(s.instruction,s.greetingText,s.questions,s.closeText,s.language,s.answerDelay,s.recordSeconds);}catch(e){}
+ document.getElementById('saveNote').textContent='Saved.';
+};
+document.getElementById('testBtn').onclick=function(){
+ var a=document.getElementById('testAudio');var n=document.getElementById('testNote');
+ n.textContent='Playing…';
+ a.currentTime=0;
+ a.play().then(function(){a.onended=function(){n.textContent='Done.';};}).catch(function(e){n.textContent='Could not play: '+e.message;});
+};
+function loadLog(){
+ var items=[];
+ try{if(window.AndroidAgent&&AndroidAgent.getCallLog)items=JSON.parse(AndroidAgent.getCallLog());}catch(e){}
+ var el=document.getElementById('log');
+ if(!items.length){el.innerHTML='<p class="note">No calls handled yet.</p>';return;}
+ el.innerHTML=items.map(function(i){return '<div class="log"><b>'+i.time+'</b> — '+i.from+'<br>'+i.text+'</div>';}).join('');
+}
+document.getElementById('clearBtn').onclick=function(){
+ try{if(window.AndroidAgent&&AndroidAgent.clearCallLog)AndroidAgent.clearCallLog();}catch(e){}
+ loadLog();
+};
+loadSettings();refreshToggle();loadLog();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js').catch(function(){});}
+</script>
+</body>
+</html>
